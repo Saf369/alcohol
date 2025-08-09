@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alcohol Detector Dashboard</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: white;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Top navigation bar */
+    nav {
+      background: rgba(0, 0, 0, 0.4);
+      padding: 15px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    }
+
+    nav h1 {
+      color: #00ffea;
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+    }
+
+    .devices {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 8px 15px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .dashboard {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 40px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 30px;
+      text-align: center;
+      width: 300px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      transition: background 0.3s ease;
+    }
+
+    .reading {
+      font-size: 56px;
+      margin: 20px 0;
+      font-weight: bold;
+      transition: color 0.3s ease;
+    }
+
+    .status {
+      font-size: 22px;
+      font-weight: bold;
+      padding: 12px 20px;
+      border-radius: 8px;
+      display: inline-block;
+      transition: background-color 0.3s ease, transform 0.2s ease;
+    }
+
+    .safe { background-color: #2ecc71; }
+    .warning { background-color: #f39c12; }
+    .danger { background-color: #e74c3c; }
+
+    footer {
+      margin-top: 30px;
+      font-size: 12px;
+      color: #aaa;
+      text-align: center;
+      padding-bottom: 15px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navigation Bar -->
+<nav>
+  <h1>Alcohol Detector Dashboard</h1>
+  <div class="devices" id="deviceStatus">Device: ESP32-MQ3 (Connected)</div>
+</nav>
+
+<!-- Dashboard Content -->
+<div class="dashboard">
+  <div class="card">
+    <div class="reading" id="reading">0.00 ppm</div>
+    <div class="status safe" id="status">SAFE</div>
+  </div>
+</div>
+
+<footer>Powered by ESP32-MQ3 Wireless Sensor | Hackathon Demo</footer>
+
+<script>
+  // Fetch latest reading from backend
+  async function fetchReading() {
+    try {
+      const res = await fetch('http://localhost:3000/reading');
+      const data = await res.json();
+      if (data && typeof data.value === "number") {
+        updateReading(data.value);
+        updateDeviceStatus(true);
+      } else {
+        updateReading(0);
+        updateDeviceStatus(false);
+      }
+    } catch (err) {
+      updateReading(0);
+      updateDeviceStatus(false);
+    }
+  }
+
+  function updateReading(value) {
+    const readingEl = document.getElementById("reading");
+    const statusEl = document.getElementById("status");
+
+    readingEl.textContent = value.toFixed(2) + " ppm";
+
+    if (value < 120) {
+      statusEl.textContent = "Sober 😇";
+      statusEl.className = "status safe";
+      readingEl.style.color = "#2ecc71";
+    } else if (value < 130) {
+      statusEl.textContent = "Tipsy 😏";
+      statusEl.className = "status warning";
+      readingEl.style.color = "#f39c12";
+    } else {
+      statusEl.textContent = "Drunk 🍺";
+      statusEl.className = "status danger";
+      readingEl.style.color = "#e74c3c";
+    }
+
+    statusEl.style.transform = "scale(1.1)";
+    setTimeout(() => statusEl.style.transform = "scale(1)", 150);
+  }
+
+  function updateDeviceStatus(connected) {
+    const deviceEl = document.getElementById("deviceStatus");
+    if (connected) {
+      deviceEl.textContent = "Device: ESP32-MQ3 (Connected)";
+      deviceEl.style.color = "#2ecc71";
+    } else {
+      deviceEl.textContent = "Device: ESP32-MQ3 (Disconnected)";
+      deviceEl.style.color = "#e74c3c";
+    }
+  }
+
+  // Poll backend every 2 seconds
+  setInterval(fetchReading, 2000);
+  // Initial fetch
+  fetchReading();
+</script>
+
+</body>
+</html>
